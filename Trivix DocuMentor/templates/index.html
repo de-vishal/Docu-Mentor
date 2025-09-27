@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docu-Mentor | AI Document Summarizer</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+  <style>
+    :root {
+      --primary-bg: #1a1a2e;
+      --secondary-bg: #16213e;
+      --accent-gradient: linear-gradient(45deg, #e94560, #f8b195);
+      --text-color: #f0f0f0;
+      --highlight-color: #e94560;
+      --border-color: rgba(233, 69, 96, 0.3);
+    }
+
+    @keyframes gradient-animation {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      background-color: var(--primary-bg);
+      color: var(--text-color);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(-45deg, #1a1a2e, #16213e, #0f3460, #533483);
+      background-size: 400% 400%;
+      animation: gradient-animation 15s ease infinite;
+    }
+    
+    .main-container {
+      position: relative;
+      display: flex;
+      width: 90%;
+      max-width: 1200px;
+      height: 90vh;
+      background-color: rgba(22, 33, 62, 0.8);
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+    
+    .avatar-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .summary-panel {
+      flex: 2; /* Give more space to the summary */
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden; /* Parent controls scroll */
+    }
+    
+    .logo {
+        font-family: 'Space Mono', monospace;
+        font-size: 2rem;
+        color: var(--text-color);
+        margin-bottom: 20px;
+        text-align: center;
+        background: var(--accent-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    #avatarModel {
+      width: 100%;
+      height: 60%;
+      min-height: 300px;
+      --poster-color: transparent;
+    }
+    
+    .status-box {
+        margin-top: 20px;
+        padding: 10px 20px;
+        background-color: var(--secondary-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        font-family: 'Space Mono', monospace;
+        color: var(--text-color);
+        text-align: center;
+    }
+
+    #upload-btn {
+      margin-top: 20px;
+      padding: 15px 30px;
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+    }
+
+    #upload-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 25px rgba(233, 69, 96, 0.5);
+    }
+    
+    #upload-btn:disabled {
+        background: grey;
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+
+    #summary-output {
+      flex-grow: 1;
+      background-color: var(--primary-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px;
+      font-size: 1rem;
+      line-height: 1.6;
+      white-space: pre-wrap; /* Allows text to wrap */
+      overflow-y: auto; /* Enables scrolling */
+      word-break: break-word;
+    }
+
+    h2 {
+      font-family: 'Space Mono', monospace;
+      text-align: left;
+      margin-top: 0;
+      color: var(--text-color);
+    }
+
+    .placeholder-text {
+        color: rgba(240, 240, 240, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        font-size: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="main-container">
+    <div class="avatar-panel">
+      <div class="logo">Docu-Mentor</div>
+      
+      <model-viewer
+        id="avatarModel"
+        src="https://modelviewer.dev/shared-assets/models/RobotExpressive.glb"
+        alt="AI Assistant"
+        autoplay
+        animation-name="Idle"
+        camera-controls
+        disable-zoom
+        shadow-intensity="1"
+        style="--poster-color: transparent;">
+      </model-viewer>
+      
+      <div id="status-box" class="status-box">Status: Waiting for document...</div>
+
+      <input type="file" id="doc-input" 
+             accept=".txt,.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" 
+             style="display: none;" />
+      <button id="upload-btn">Upload Document</button>
+    </div>
+
+    <div class="summary-panel">
+      <h2>Generated Summary</h2>
+      <div id="summary-output">
+          <div class="placeholder-text">Upload a document to see its summary here.</div>
+      </div>
+      <audio id="summary-audio" style="display: none;"></audio>
+    </div>
+  </div>
+
+<script>
+    const avatarModel = document.getElementById('avatarModel');
+    const docInput = document.getElementById('doc-input');
+    const uploadBtn = document.getElementById('upload-btn');
+    const statusBox = document.getElementById('status-box');
+    const summaryOutput = document.getElementById('summary-output');
+    const summaryAudio = document.getElementById('summary-audio');
+
+    // --- Avatar Animation Control ---
+    function setAnimation(animationName) {
+      avatarModel.animationName = animationName;
+    }
+
+    // --- UI State Management ---
+    function setUIState(state, message = '') {
+        const isProcessing = state === 'processing';
+        
+        uploadBtn.disabled = isProcessing;
+        uploadBtn.textContent = isProcessing ? 'Processing...' : 'Upload Document';
+        setAnimation(isProcessing ? 'Running' : 'Idle');
+
+        switch (state) {
+            case 'processing':
+                statusBox.textContent = `Status: ${message || 'Analyzing document...'}`;
+                summaryOutput.innerHTML = '<div class="placeholder-text">Generating your summary...</div>';
+                break;
+            case 'done':
+                statusBox.textContent = 'Status: Summary Complete!';
+                setAnimation('Wave');
+                break;
+            case 'error':
+                statusBox.textContent = `Status: Error! ${message}`;
+                summaryOutput.innerHTML = `<div class="placeholder-text">${message}</div>`;
+                setAnimation('Tension'); // Error animation
+                break;
+            case 'idle':
+            default:
+                statusBox.textContent = 'Status: Waiting for document...';
+                summaryOutput.innerHTML = '<div class="placeholder-text">Upload a document to see its summary here.</div>';
+                setAnimation('Idle');
+                break;
+        }
+    }
+
+    // --- Event Listeners ---
+    uploadBtn.addEventListener('click', () => {
+      docInput.click();
+    });
+
+    docInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            processDocument(file);
+        }
+        // Reset the input so the same file can be uploaded again
+        docInput.value = ''; 
+    });
+
+    // --- Core Logic: Document Processing & Streaming ---
+    async function processDocument(file) {
+        setUIState('processing', `Reading ${file.name}...`);
+        summaryOutput.innerHTML = ''; // Clear previous summary
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const response = await fetch('/summarize-document', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || `Server error: ${response.status}`);
+            }
+            
+            // Process the streaming response
+            await processStream(response);
+
+        } catch (error) {
+            console.error('Error processing document:', error);
+            setUIState('error', error.message);
+        }
+    }
+
+    // --- Function to handle the streaming response from the server ---
+    async function processStream(response) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let streamingText = '';
+
+        setUIState('processing', 'Generating summary...');
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            let chunk = decoder.decode(value, { stream: true });
+            
+            // Check for our special markers
+            if (chunk.includes('__AUDIO__:')) {
+                const parts = chunk.split('__AUDIO__:');
+                streamingText += parts[0];
+                summaryOutput.textContent = streamingText; // Display final text part
+                
+                const audioPath = parts[1].trim();
+                playSummaryAudio(audioPath);
+                setUIState('done');
+                break; // Stop processing after audio marker
+            } else if (chunk.includes('__ERROR__:')) {
+                const errorMessage = chunk.split('__ERROR__:')[1].trim();
+                throw new Error(errorMessage);
+            }
+
+            streamingText += chunk;
+            summaryOutput.textContent = streamingText; // Live update
+            summaryOutput.scrollTop = summaryOutput.scrollHeight; // Auto-scroll
+        }
+    }
+
+    function playSummaryAudio(audioPath) {
+        console.log("Received audio path:", audioPath);
+        summaryAudio.src = audioPath;
+        summaryAudio.play().catch(e => console.error("Audio playback failed:", e));
+    }
+
+    // Initialize UI
+    setUIState('idle');
+</script>
+</body>
+</html>
